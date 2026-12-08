@@ -91,6 +91,13 @@ export interface ExamConfig {
   /** 合格に「すべての群で得点」が要る科目群(介護福祉士の11科目群、社会福祉士の6科目群) */
   groups?: { name: string; subjects: string[] }[];
   /**
+   * パート合格(介護福祉士 第38回から)。科目でパートに分け、line はそのパートの公式の合格基準点(partsSource の回の点。小数点以下2桁)。
+   * パートの合格は「基準点以上」かつ「そのパートの科目群すべてで得点」
+   */
+  parts?: { key: string; name: string; subjects: string[]; line: number }[];
+  /** parts の基準点の出典(回・資料の名前・URL) */
+  partsSource?: { exam: number; title: string; url: string };
+  /**
    * 科目パック(介護福祉士の単体のアプリ 1.0.x だけが売っていた買い切り。entitlement "pack_<id>")。
    * 新しい見た目では売らないが、前に買った人の科目はそのまま開く。単体のアプリの設定(exams/multi.kaigo.json)にだけ入る
    */
@@ -199,6 +206,8 @@ export interface MockResult {
   seconds: number;
   /** 午前だけ・午後だけで解いた模試。無ければ両方(前の版の記録も両方) */
   session?: '午前' | '午後';
+  /** 一部のパートだけで解いた模試(介護福祉士。例 ["B","C"])。無ければ全パート */
+  parts?: string[];
 }
 
 export interface Settings {
