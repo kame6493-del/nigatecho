@@ -228,9 +228,9 @@ function App({ carry, onSwitchExam }: { carry: Carry | null; onSwitchExam: (dir:
     return { ...d, settings: v === 'both' ? rest : { ...rest, ampm: v } };
   }), [update]);
 
-  const start = useCallback((title: string, qs: Question[], mode: Session['mode'] = 'practice', exam?: number, half?: Session['half']) => {
+  const start = useCallback((title: string, qs: Question[], mode: Session['mode'] = 'practice', exam?: number, half?: Session['half'], parts?: string[]) => {
     if (qs.length === 0) return;
-    push({ name: 'quiz', session: { title, ids: qs.map((q) => q.id), mode, exam, seed: Date.now(), ...(half ? { half } : {}) } });
+    push({ name: 'quiz', session: { title, ids: qs.map((q) => q.id), mode, exam, seed: Date.now(), ...(half ? { half } : {}), ...(parts?.length ? { parts } : {}) } });
   }, [push]);
 
   const starters = useMemo(() => ({
@@ -413,7 +413,7 @@ function App({ carry, onSwitchExam }: { carry: Carry | null; onSwitchExam: (dir:
           all={all} data={data} premium={premium} mock={route.mock}
           onBack={back}
           onLocked={() => push({ name: 'paywall', from: 'exam' })}
-          onStart={(title, qs, exam) => start(title, qs, route.mock ? 'mock' : 'practice', exam, route.mock && ampm !== 'both' ? ampm : undefined)}
+          onStart={(title, qs, exam, parts) => start(title, qs, route.mock ? 'mock' : 'practice', exam, route.mock && !parts && ampm !== 'both' ? ampm : undefined, route.mock ? parts : undefined)}
           onSubjects={route.mock ? undefined : () => swapTop({ name: 'subjects' })}
           ampm={route.mock && ampmOn ? ampm : null} onAmPm={setAmPm}
         />

@@ -378,7 +378,64 @@ export function halfName(h: Half, cfg: ExamConfig): string {
  * 模試の合格の線。午前だけ・午後だけの模試は、公式の合格点(1回分の点)と比べられないので、
  * 解いた分の満点 × 合格基準の割合を目安にする。両方のときは passScoreOf と同じ。
  */
-export function mockPassLine(m: { exam: number; total: number; session?: Half }, cfg: ExamConfig): PassLine {
+export function mockPassLine(m: { exam: number; total: number; session?: Half; parts?: string[] }, cfg: ExamConfig): PassLine {
+  // パートだけの模試: 選んだパートの基準点を足した点(切り上げ)を目安にする。合否はパートごと(partResults)
+  if (m.parts?.length && cfg.parts) {
+    const sum = cfg.parts.filter((p) => m.parts!.includes(p.key)).reduce((t, p) => t + p.line, 0);
+    return { score: Math.ceil(sum), official: false };
+  }
   if (m.session) return { score: Math.ceil(m.total * cfg.passRatio), official: false };
   return passScoreOf(m.exam, m.total, cfg);
+}
+
+export interface PartResult {
+  key: string;
+  name: string;
+  ok: number;
+  n: number;
+  /** 公式のパートの合格基準点(小数) */
+  line: number;
+  /** このパートの中で0点だった科目群 */
+  zeros: string[];
+  /** 基準点以上で、パートの科目群すべてで得点 */
+  passed: boolean;
+  /** 基準点まであと何点(届いていれば 0) */
+  short: number;
+}
+
+/**
+ * パートごとの点(介護福祉士)。パートの科目がどれも解いた中にあるパートだけを出す
+ * (午前だけの模試で、パートの科目の一部しか入っていないパートは出さない)。keys を渡すとそのパートだけ
+ */
+export function partResults(bySubject: Record<string, { ok: number; n: number }>, cfg: ExamConfig, keys?: string[]): PartResult[] {
+  if (!cfg.parts) return [];
+  return cfg.parts
+    .filter((p) => (!keys || keys.includes(p.key)) && p.subjects.every((s) => (bySubject[s]?.n ?? 0) > 0))
+    .map((p) => {
+      const ok = p.subjects.reduce((t, s) => t + bySubject[s].ok, 0);
+      const n = p.subjects.reduce((t, s) => t + bySubject[s].n, 0);
+      const groups = (cfg.groups ?? []).filter((g) => g.subjects.every((s) => p.subjects.includes(s)));
+      const zeros = zeroGroups(bySubject, { ...cfg, groups });
+      const short = ok >= p.line ? 0 : Math.ceil(p.line) - ok;
+      return { key: p.key, name: p.name, ok, n, line: p.line, zeros, passed: ok >= p.line && zeros.length === 0, short };
+    });
+}
+
+/** 選んだパートの呼び方(["B","C"] → 「B・Cパート」)。cfg.parts の並びにそろえる */
+export function partsLabel(keys: string[], cfg: ExamConfig): string {
+  const ks = (cfg.parts ?? []).map((p) => p.key).filter((k) => keys.includes(k));
+  return `${ks.join('・')}パート`;
+}
+
+/** 選んだパートの科目の問題だけにしぼる */
+export function byParts<T extends Pick<Question, 'subject'>>(qs: T[], keys: string[], cfg: ExamConfig): T[] {
+  const subs = new Set((cfg.parts ?? []).filter((p) => keys.includes(p.key)).flatMap((p) => p.subjects));
+  return qs.filter((q) => subs.has(q.subject));
+}
+
+/** 2つのパートの選び方が同じか(無し=全パート) */
+export function sameParts(a: string[] | undefined, b: string[] | undefined): boolean {
+  const x = [...(a ?? [])].sort().join(',');
+  const y = [...(b ?? [])].sort().join(',');
+  return x === y;
 }

@@ -44,6 +44,11 @@ export function normalize(raw: unknown): AppData {
     ? r.mocks
       .filter((m): m is MockResult => !!m && typeof m === 'object' && typeof m.score === 'number' && typeof m.total === 'number')
       .map((m) => {
+        // パートだけの模試の記録(1.4.15〜)。文字の並びでなければ捨てる(全パートとして読む)
+        if (m.parts !== undefined && !(Array.isArray(m.parts) && m.parts.length > 0 && m.parts.every((k) => typeof k === 'string'))) {
+          const { parts: _p, ...rest } = m;
+          m = rest;
+        }
         if (m.session === undefined || m.session === '午前' || m.session === '午後') return m;
         const { session: _drop, ...rest } = m;
         return rest;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppData, MockResult, Question } from '../domain/types';
 import { EXAM, short, yearOf } from '../domain/exam';
-import { CLEAR_STREAK, dayKey, examRange, halfName, inSubPass, isAnswered, isCorrect, isLocked, isNigate, calcText, lockedSummary, mockPassLine, pickCount, pointsOf, zeroGroups } from '../domain/study';
+import { CLEAR_STREAK, dayKey, examRange, halfName, inSubPass, isAnswered, isCorrect, isLocked, isNigate, calcText, lockedSummary, mockPassLine, partResults, partsLabel, pickCount, pointsOf, zeroGroups } from '../domain/study';
 import { splitExplanation } from '../domain/explain';
 import { sessionWeak } from '../domain/today';
 import { buzz } from '../platform/native';
@@ -22,6 +22,8 @@ export interface Session {
   exam?: number;
   /** 午前だけ・午後だけで解く模試 */
   half?: '午前' | '午後';
+  /** 一部のパートだけで解く模試(介護福祉士) */
+  parts?: string[];
   seed: number;
 }
 
@@ -381,6 +383,7 @@ function MockRun(p: Props & { qs: Question[] }) {
       bySubject,
       seconds: Math.round((Date.now() - startAt) / 1000),
       ...(p.session.half ? { session: p.session.half } : {}),
+      ...(p.session.parts?.length ? { parts: p.session.parts } : {}),
     };
     // 答えていない問題は記録に残さない(解いていない物を「苦手」にしない)
     p.onMockDone(m, answers.filter((a) => (ans[a.q.id]?.length ?? 0) > 0));
@@ -404,12 +407,17 @@ function MockRun(p: Props & { qs: Question[] }) {
     const ps = mockPassLine({ ...m, total: mainTotal }, EXAM);
     const pass = ps.score;
     const zeros = zeroGroups(m.bySubject, EXAM);
-    const passed = m.total > 0 && mainScore >= pass && subOk && zeros.length === 0;
-    return { ps, pass, sp, subTotal, subScore, subPassPts, subOk, zeros, passed, mainScore, mainTotal };
+    // パート合格(介護福祉士)。パートだけの模試は、選んだパートがすべてパートの基準を満たしたら合格とみる
+    const parts = partResults(m.bySubject, EXAM, m.parts);
+    const passed = m.parts?.length
+      ? m.total > 0 && parts.length === m.parts.length && parts.every((r) => r.passed)
+      : m.total > 0 && mainScore >= pass && subOk && zeros.length === 0;
+    return { ps, pass, sp, subTotal, subScore, subPassPts, subOk, zeros, passed, mainScore, mainTotal, parts };
   }
 
   if (result) {
-    const { ps, pass, sp, subTotal, subScore, subPassPts, subOk, zeros, passed, mainScore, mainTotal } = judge(result);
+    const { ps, pass, sp, subTotal, subScore, subPassPts, subOk, zeros, passed, mainScore, mainTotal, parts } = judge(result);
+    const src = EXAM.partsSource;
     const wrong = qs.filter((x) => !x.excluded && !(ans[x.id] !== undefined && isCorrect(x, ans[x.id])));
     return (
       <div className="page result">
@@ -417,16 +425,34 @@ function MockRun(p: Props & { qs: Question[] }) {
         <section className="result-hero">
           <Ring ok={result.score} total={result.total} label="点" />
           <div className="result-score"><b>{result.score}</b><span>/ {result.total} 点</span></div>
-          <p className={`pass-line ${mainScore >= pass ? 'good' : 'bad'}`}>{sp?.separate ? `${sp.restLabel ?? '残り'} ${mainScore}/${mainTotal}点・` : ''}{result.session ? `${halfName(result.session, EXAM)}の合格基準の目安` : !ps.official ? '合格基準' : ps.exam === result.exam ? `第${result.exam}回の合格点` : `直近の合格点(第${ps.exam}回)`} {pass}点 に{mainScore >= pass ? `${mainScore - pass}点の余裕` : `あと${pass - mainScore}点`}</p>
+          {/* パートだけの模試は合否がパートごとなので、合計の線は出さない(下のパートの行で見る) */}
+          {!result.parts?.length && <p className={`pass-line ${mainScore >= pass ? 'good' : 'bad'}`}>{sp?.separate ? `${sp.restLabel ?? '残り'} ${mainScore}/${mainTotal}点・` : ''}{result.session ? `${halfName(result.session, EXAM)}の合格基準の目安` : !ps.official ? '合格基準' : ps.exam === result.exam ? `第${result.exam}回の合格点` : `直近の合格点(第${ps.exam}回)`} {pass}点 に{mainScore >= pass ? `${mainScore - pass}点の余裕` : `あと${pass - mainScore}点`}</p>}
           {sp && subTotal > 0 && (
             <p className={`pass-line ${subOk ? 'good' : 'bad'}`}>{sp.label} {subScore}/{subTotal}点(基準の目安 {subPassPts}点){subOk ? '' : ` あと${subPassPts - subScore}点`}</p>
           )}
           {sp && <p className="muted small">合格は{sp.separate ? sp.restLabel : '総得点'}と{sp.label}の両方の基準を満たしたとき。{passed ? '今回は両方とも届いています。' : ''}</p>}
           {EXAM.groups && (zeros.length === 0
-            ? <p className="pass-line good">{result.session
+            ? <p className="pass-line good">{result.parts?.length
+              ? `${partsLabel(result.parts, EXAM)}にある${EXAM.groups.filter((g) => g.subjects.some((s) => result.bySubject[s]?.n)).length}科目群すべてで得点できています`
+              : result.session
               ? `${halfName(result.session, EXAM)}にある${EXAM.groups.filter((g) => g.subjects.some((s) => result.bySubject[s]?.n)).length}科目群すべてで得点できています`
               : `${EXAM.groups.length}科目群すべてで得点できています`}</p>
             : <p className="pass-line bad">0点の科目群があります: {zeros.join('/')}(1つでも0点だと総得点に関係なく不合格)</p>)}
+          {parts.length > 0 && (
+            <div className="part-lines" data-part-results={parts.map((r) => `${r.key}:${r.ok}`).join(',')}>
+              {parts.map((r) => (
+                <p key={r.key} className={`pass-line ${r.passed ? 'good' : 'bad'}`} data-part={r.key}>
+                  {r.name} {r.ok}/{r.n}点(基準点 {r.line}点){r.passed ? ' 届いています' : r.short > 0 ? ` あと${r.short}点` : ' 0点の科目群があります'}
+                </p>
+              ))}
+              <p className="muted small">
+                {result.parts?.length
+                  ? 'パートの合格は、そのパートの基準点以上で、パートの中の科目群すべてで得点したときです。'
+                  : '全体で合格点に届かなくても、パートの基準点以上で、パートの中の科目群すべてで得点していれば、そのパートだけ合格になります(第38回から)。'}
+                基準点は第{src?.exam ?? ''}回の物で、次の回の点は試験の後に決まります。
+              </p>
+            </div>
+          )}
           <p className="muted">かかった時間 {fmtTime(result.seconds)}・未回答 {qs.length - answeredCount}問</p>
         </section>
         <FullVersionNote {...p} qs={qs} mock />
