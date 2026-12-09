@@ -138,17 +138,28 @@ export function Paywall(p: {
         {/* 見出しのすぐ下にも買うボタン(下の比べる表まで何画面もスクロールしなくてよいように。2026-11-22) */}
         {!owned && p.billing.status === 'ready' && (
           <div className="pw-top-cta" data-paywall="top-cta">
-            {set ? (
+            {/* 2026-12-09: セットのある試験も、上はこの試験を1回で買えるボタンにする(「買い方を選ぶ」は押しても下へ移るだけで、
+                小さい画面では買えるボタンが最初の画面に無かった)。セットは下の選ぶ所へ。社会福祉士(セットを先に出す試験)は前のまま */}
+            {set && setFirst ? (
               <button className="btn primary wide" disabled={busy} data-buy="top-choose"
                 onClick={() => { viaTop.current = true; ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
                 買い方を選ぶ(2通り)
               </button>
             ) : (
               <button className="btn primary wide big" disabled={busy || !canBuy(p.billing, EXAM)} onClick={() => buy(true)} data-buy="top">
-                {busy ? '処理中…' : `${price || '完全版'} で買う(1回だけ)`}
+                {busy ? '処理中…' : set ? `${EXAM.name}だけ ${price || '完全版'} で買う` : `${price || '完全版'} で買う(1回だけ)`}
               </button>
             )}
-            <small>{set ? 'どちらも買い切り(1回だけ)です' : '押すとストアの確認が出ます'}</small>
+            {set && !setFirst ? (
+              <small>買い切り(1回だけ)。押すとストアの確認が出ます。
+                <button type="button" className="linkish pw-top-set" data-buy="top-set"
+                  onClick={() => { viaTop.current = true; ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                  {setNames.length}つセット{setPrice ? `(${setPrice})` : ''}は下で選べます
+                </button>
+              </small>
+            ) : (
+              <small>{set ? 'どちらも買い切り(1回だけ)です' : '押すとストアの確認が出ます'}</small>
+            )}
           </div>
         )}
         <ul className="checks">
