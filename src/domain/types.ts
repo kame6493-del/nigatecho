@@ -128,6 +128,11 @@ export interface ExamConfig {
    * 必修は subPass の科目、状況設定は事例文(case)のある問題、一般はそれ以外。数は問題データから数える
    */
   paywallParts?: { general: string; case: string };
+  /**
+   * 直前まとめ(看護師の必修問題。2026-12-09)。過去の回の問題を本アプリの分け方で分野に分けた id の組と、
+   * 同じ形で2回以上きかれた問題の組。数はアプリが問題データから数える(scripts/make_cram_nurse_1209.py が書く)
+   */
+  cram?: Cram;
   /** RevenueCat の公開APIキー(アプリに埋め込む物。秘密ではない) */
   revenuecat?: { ios: string; android: string };
   /** RevenueCat の entitlement */
@@ -230,4 +235,14 @@ export interface AppData {
   settings: Settings;
   /** 毎日の解いた数 "2026-10-01" -> 件数 */
   daily: Record<string, number>;
+}
+
+/** 直前まとめ(ExamConfig.cram) */
+export interface Cram {
+  title: string;
+  /** まとめる問題の科目(看護師は「必修問題」) */
+  subject: string;
+  note: string;
+  groups: { key: string; name: string; ids: string[] }[];
+  repeats: { name: string; ids: string[] }[];
 }

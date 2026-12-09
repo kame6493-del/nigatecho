@@ -22,6 +22,7 @@ import { Search } from './ui/Search';
 import { NoteBook } from './ui/NoteBook';
 import { Stats } from './ui/Stats';
 import { AfterResultSheet } from './ui/AfterResult';
+import { CramPage } from './ui/Cram';
 import { TabBar, type Tab } from './ui/parts';
 import { setDailyReminder } from './platform/native';
 
@@ -37,7 +38,8 @@ export type Route =
   | { name: 'settings' }
   | { name: 'mocks' }
   | { name: 'sources' }
-  | { name: 'switch' };
+  | { name: 'switch' }
+  | { name: 'cram' };
 
 /** 評価のお願いの記録は読んで書くまでを1本ずつ(続けて解き終えても数え漏れない) */
 let reviewChain: Promise<void> = Promise.resolve();
@@ -353,6 +355,7 @@ function App({ carry, onSwitchExam }: { carry: Carry | null; onSwitchExam: (dir:
           onStats={() => goTab('stats')}
           onSources={() => push({ name: 'sources' })}
           onSwitchExam={() => push({ name: 'switch' })}
+          onCram={EXAM.cram ? () => push({ name: 'cram' }) : undefined}
           onExemptOnly={(on) => update((d) => ({ ...d, settings: { ...d.settings, exemptOnly: on } }))}
           ampm={ampmOn ? ampm : null} onAmPm={setAmPm}
         />
@@ -463,6 +466,14 @@ function App({ carry, onSwitchExam }: { carry: Carry | null; onSwitchExam: (dir:
           onSources={() => push({ name: 'sources' })}
           onSwitchExam={() => push({ name: 'switch' })}
           asTab={stack.length === 1}
+        />
+      )}
+      {route.name === 'cram' && EXAM.cram && (
+        <CramPage
+          cram={EXAM.cram} all={all} open={open} data={data} premium={premium}
+          onBack={back}
+          onStart={(title, qs) => start(title, qs)}
+          onPaywall={() => push({ name: 'paywall', from: 'cram' })}
         />
       )}
       {route.name === 'mocks' && <MockHistory data={data} onBack={back} />}
