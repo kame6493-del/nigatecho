@@ -44,6 +44,8 @@ interface Props {
   onSources: () => void;
   /** 試験を切り替える画面へ */
   onSwitchExam: () => void;
+  /** 直前まとめ(看護師の必修。設定に cram がある試験だけ渡す) */
+  onCram?: () => void;
   /** 予想点を免除を受けた受け方(精神保健福祉士の専門科目だけ)で見るかを切り替える */
   onExemptOnly: (on: boolean) => void;
   /** 苦手ノート・成績のタブへ */
@@ -100,6 +102,13 @@ export function Home(p: Props) {
   const subDone2 = !p.premium && lockedCount > 0 && upsell !== 'finished' ? subFreeDone(p.open, p.data, EXAM) : null;
   const subRest = subDone2 && sub ? sub.full - sub.now : 0;
   const caseRow = subDone2 ? partRows(p.all, EXAM)?.find((r) => r.key === 'case') : undefined;
+  /** 直前まとめの1行(過去の回の数は問題データから) */
+  const cramLine = EXAM.cram ? (() => {
+    const ids = new Set(EXAM.cram.groups.flatMap((g) => g.ids));
+    const qs = p.all.filter((q) => ids.has(q.id) && !q.excluded);
+    const rs = [...new Set(qs.map((q) => q.exam))];
+    return `${rs.length ? examRange(Math.min(...rs), Math.max(...rs)) : ''}の${EXAM.cram.subject} ${qs.length}問を分野ごとに数え、よく出る所と、くり返し出た問題をまとめました`;
+  })() : '';
   const band = (
     <button className={`unlock ${upsell === 'raised' ? 'raised' : ''}`} onClick={p.onPaywall} data-upsell={`home-${upsell}`}>
       <span className="unlock-title">完全版で、あと{lockedCount}問</span>
@@ -219,6 +228,17 @@ export function Home(p: Props) {
               ? <button className="btn wide" disabled data-home="nigate">{half}の苦手はありません</button>
               : freshIn > 0 && !p.onToday && <button className="btn primary wide big" onClick={p.onUnseen}>まだ解いていない問題へ<IArrow size={18} /></button>}
         </>
+      )}
+
+      {p.onCram && EXAM.cram && (
+        <button className="card stat-card cram-card" onClick={p.onCram} data-home="cram">
+          <span className="stat-ico"><IClip size={26} /></span>
+          <span className="stat-body">
+            <span className="hero-num">{EXAM.cram.title}</span>
+            <span className="hero-sub">{cramLine}</span>
+          </span>
+          <IChevron />
+        </button>
       )}
 
       <ExamDateCard data={p.data} onSet={p.onSettings} plan={seen > 0 ? plan : null} onPlanFull={p.onPaywallPlan ?? p.onPaywall} admit={admitFacts(EXAM, p.data.settings.examDate, now)} />

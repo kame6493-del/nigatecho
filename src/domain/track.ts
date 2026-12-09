@@ -39,6 +39,8 @@ export const PAYWALL_FROM = [
   'home-sub-done',
   // 2026-11-22: 無料の回を解き終えた1枚・未回答のボタン(解き終えたあと)・無料の残りが少ない知らせ
   'home-finished', 'home-unseen', 'home-near',
+  // 2026-12-09: 看護師の必修の直前まとめ(ui/Cram.tsx)
+  'cram',
 ] as const;
 
 export function fromOf(from: string): string {
