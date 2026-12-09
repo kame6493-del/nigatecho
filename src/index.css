@@ -695,3 +695,5 @@ html[data-app="rinsho"] .exam-row.locked { background: #f4f8fa; }
 .pw-top-cta { display: grid; gap: 2px; justify-items: center; margin: 0 0 12px; }
 .pw-top-cta .btn { margin: 0; }
 .pw-top-cta small { font-size: .74em; color: var(--ink-2); }
+.pw-top-cta small { text-align: center; }
+.pw-top-cta .pw-top-set { display: block; margin: 2px auto 0; padding: 8px 4px; min-height: 36px; font-size: 1.3em; font-weight: 700; color: var(--red-d); text-align: center; }
