@@ -68,9 +68,9 @@ describe.skipIf(SINGLE)('管理栄養士: 購入画面の見出しの時期(ま�
 });
 
 describe('社会福祉士: セットを上に', () => {
-  it('セットを先に出すのは社会福祉士だけ(介護福祉士・精神保健福祉士は前のまま)', () => {
+  it('セットを先に出す試験は無い(2026-12-10 社会福祉士も一番上はこの試験だけを買うボタンに)', () => {
     if (SINGLE) { expect(BUNDLES).toEqual([]); return; }
-    expect(BUNDLES[0].first).toEqual(['shakai']);
+    expect(BUNDLES[0].first ?? []).toEqual([]);
   });
   it('セットの行の数は問題データと同じ。精神保健福祉士の共通科目は社会福祉士の第37・38回の1〜84番と同じ数', () => {
     if (SINGLE) return;

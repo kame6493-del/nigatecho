@@ -139,7 +139,7 @@ export function Paywall(p: {
         {!owned && p.billing.status === 'ready' && (
           <div className="pw-top-cta" data-paywall="top-cta">
             {/* 2026-12-09: セットのある試験も、上はこの試験を1回で買えるボタンにする(「買い方を選ぶ」は押しても下へ移るだけで、
-                小さい画面では買えるボタンが最初の画面に無かった)。セットは下の選ぶ所へ。社会福祉士(セットを先に出す試験)は前のまま */}
+                小さい画面では買えるボタンが最初の画面に無かった)。セットは下の選ぶ所へ。2026-12-10 社会福祉士も bundles.first を空にしてこの形に(set && setFirst の枝は first に試験を入れた時だけ) */}
             {set && setFirst ? (
               <button className="btn primary wide" disabled={busy} data-buy="top-choose"
                 onClick={() => { viaTop.current = true; ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>

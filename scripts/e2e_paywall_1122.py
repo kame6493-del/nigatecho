@@ -153,6 +153,11 @@ def run(pg, tag, exam):
     # ---------- 3 購入画面の上のボタン ----------
     check(pg.locator("[data-paywall=top-cta]").count() == 1, f"{tag}/{exam}: 見出しの下に買うボタン")
     check(in_first_view(pg, "[data-paywall=top-cta] button"), f"{tag}/{exam}: 上の買うボタンは最初の画面")
+    # 2026-12-10: どの試験も一番上は「その試験を買う」ボタン(「買い方を選ぶ(2通り)」は出さない)
+    check(pg.locator("[data-buy=top-choose]").count() == 0 and pg.locator("[data-buy=top]").count() == 1, f"{tag}/{exam}: 一番上はこの試験を買うボタン")
+    check(in_first_view(pg, "[data-buy=top]"), f"{tag}/{exam}: 買うボタンは最初の画面")
+    if pg.locator("[data-buy=top-set]").count():
+        check(in_first_view(pg, "[data-buy=top-set]"), f"{tag}/{exam}: セットの案内は買うボタンのすぐ下")
     check(no_overflow(pg), f"{tag}/{exam}: 購入画面が横にはみ出さない")
     shot(pg, tag, exam, "4_paywall_first_view")
     pg.screenshot(path=os.path.join(OUT, tag, exam, "5_paywall_full.png"), full_page=True)
