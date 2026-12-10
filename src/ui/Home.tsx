@@ -107,7 +107,7 @@ export function Home(p: Props) {
     const ids = new Set(EXAM.cram.groups.flatMap((g) => g.ids));
     const qs = p.all.filter((q) => ids.has(q.id) && !q.excluded);
     const rs = [...new Set(qs.map((q) => q.exam))];
-    return `${rs.length ? examRange(Math.min(...rs), Math.max(...rs)) : ''}の${EXAM.cram.subject} ${qs.length}問を分野ごとに数え、よく出る所と、くり返し出た問題をまとめました`;
+    return `${rs.length ? examRange(Math.min(...rs), Math.max(...rs)) : ''}の${EXAM.cram.subject} ${qs.length}問を分野ごとに数え、よく出る所と、${EXAM.cram.repeatsWord ?? 'くり返し出た問題'}をまとめました`;
   })() : '';
   const band = (
     <button className={`unlock ${upsell === 'raised' ? 'raised' : ''}`} onClick={p.onPaywall} data-upsell={`home-${upsell}`}>

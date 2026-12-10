@@ -16,8 +16,8 @@ const cram = nurse.cram ?? { title: '', subject: '', note: '', groups: [], repea
 const free = all.filter((q) => nurse.freeExams.includes(q.exam));
 
 describe.skipIf(!HAS_NURSE)('看護師: 直前まとめの設定', () => {
-  it('看護師だけにある', () => {
-    expect(EXAMS.filter((e) => e.cram).map((e) => e.dir)).toEqual(['nurse']);
+  it('看護師と管理栄養士(2026-12-10)にある', () => {
+    expect(EXAMS.filter((e) => e.cram).map((e) => e.dir).sort()).toEqual(['kanri', 'nurse']);
   });
   it('必修問題の全部(第111〜115回の250問)を、重ならずに1つずつの分野に分けている', () => {
     const ids = cram.groups.flatMap((g) => g.ids);

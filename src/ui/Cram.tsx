@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { AppData, Cram, Question } from '../domain/types';
 import { EXAM } from '../domain/exam';
 import { daysLeft, examRange } from '../domain/study';
-import { CRAM_MIN_SEEN, cramRows, cramSolveOrder, placeOf, weakOrder, type CramRow } from '../domain/cram';
+import { CRAM_MIN_SEEN, cramRows, cramSolveOrder, placeList, weakOrder, type CramRow } from '../domain/cram';
 import { TopBar } from './parts';
 import { IChevron } from './Icons';
 
@@ -25,6 +25,9 @@ export function CramPage(p: {
   const range = r.rounds.length ? examRange(r.rounds[0], r.rounds[r.rounds.length - 1]) : '';
   const sub = EXAM.subPass;
   const locked = r.groups.reduce((s, g) => s + g.locked, 0);
+  /** 完全版で開く回(無料の回を除く)。前は最初の1回だけを出していた(看護師で「第111回」) */
+  const paid = r.rounds.filter((e) => !EXAM.freeExams.includes(e));
+  const lockedRange = paid.length ? examRange(paid[0], paid[paid.length - 1]) : range;
   const byId = useMemo(() => new Map(p.all.map((q) => [q.id, q])), [p.all]);
 
   return (
@@ -52,21 +55,21 @@ export function CramPage(p: {
       {!p.premium && locked > 0 && (
         <button className="unlock" onClick={p.onPaywall} data-upsell="cram">
           <span className="unlock-title">完全版で、{p.cram.subject} あと{locked}問</span>
-          <span className="unlock-sub">上の分野の、{examRange(r.rounds[0], r.rounds.find((e) => !EXAM.freeExams.includes(e)) ?? r.rounds[0])}の問題も解けるようになります。買い切りで、月額はかかりません。</span>
+          <span className="unlock-sub">上の分野の、{lockedRange}の問題も解けるようになります。買い切りで、月額はかかりません。</span>
           <IChevron />
         </button>
       )}
 
-      <h2 className="sec-title">同じ形で、くり返し出た問題</h2>
-      <p className="exam-meta">別の回で同じことをきいた{p.cram.subject}の組です。</p>
+      <h2 className="sec-title">{p.cram.repeatsTitle ?? '同じ形で、くり返し出た問題'}</h2>
+      <p className="exam-meta">{p.cram.repeatsNote ?? `別の回で同じことをきいた${p.cram.subject}の組です。`}</p>
       <ul className="rows">
         {r.repeats.map((g) => {
           const ids = p.cram.repeats[Number(g.key.slice(1))].ids;
-          const places = ids.map((i) => byId.get(i)).filter((q): q is Question => !!q).map((q) => placeOf(q));
+          const places = placeList(ids.map((i) => byId.get(i)).filter((q): q is Question => !!q), p.cram.numbering);
           return (
             <li key={g.key} className="exam-row" data-cram-repeat={g.key}>
               <div className="exam-head"><b>{g.name}</b><span className="muted">{g.perRound.filter((x) => x.n > 0).length}回</span></div>
-              <p className="exam-meta">{places.join('・')}</p>
+              <p className="exam-meta">{places}</p>
               <div className="exam-actions">
                 <button className="btn small primary" disabled={!g.open.length} onClick={() => p.onStart(g.name, cramSolveOrder(g.open, p.data))}>
                   {g.open.length ? `解く ${g.open.length}問` : '完全版で解けます'}

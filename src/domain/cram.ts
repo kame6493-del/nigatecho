@@ -71,6 +71,21 @@ export function cramSolveOrder(qs: Question[], data: AppData): Question[] {
   return qs.slice().sort((a, b) => k(a) - k(b) || b.exam - a.exam || a.no - b.no);
 }
 
+/**
+ * 組の問題の場所を1行で(2026-12-10 管理栄養士)。continuous(午前・午後を通した番号)は、同じ回の続いた番号を
+ * 「第40回 問171〜173」とまとめる。それ以外(看護師)は placeOf を「・」でつなぐ(前のまま)
+ */
+export function placeList(qs: Question[], numbering?: 'continuous'): string {
+  if (numbering !== 'continuous') return qs.map((q) => placeOf(q)).join('・');
+  const runs: { exam: number; from: number; to: number }[] = [];
+  for (const q of qs.slice().sort((a, b) => a.exam - b.exam || a.no - b.no)) {
+    const last = runs[runs.length - 1];
+    if (last && last.exam === q.exam && q.no === last.to + 1) last.to = q.no;
+    else runs.push({ exam: q.exam, from: q.no, to: q.no });
+  }
+  return runs.map((r) => `第${r.exam}回 問${r.from}${r.to > r.from ? `〜${r.to}` : ''}`).join('・');
+}
+
 /** 問題の場所の表示 "第111回 午前18"(看護師は午前・午後それぞれ1〜120。no は午後が121から) */
 export function placeOf(q: Question, perSession = 120): string {
   const n = q.no > perSession ? q.no - perSession : q.no;

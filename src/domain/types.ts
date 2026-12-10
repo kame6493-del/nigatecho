@@ -243,6 +243,15 @@ export interface Cram {
   /** まとめる問題の科目(看護師は「必修問題」) */
   subject: string;
   note: string;
+  /**
+   * 問題の番号の付け方。continuous は午前・午後を通した番号(管理栄養士の 1〜200)で、場所を「第40回 問171〜173」と出す。
+   * 無ければ午前・午後それぞれの番号(看護師)
+   */
+  numbering?: 'continuous';
+  /** くり返しの組の見出し・説明・ホームの1行での呼び方(無ければ「同じ形で、くり返し出た問題」など看護師の言い方) */
+  repeatsTitle?: string;
+  repeatsNote?: string;
+  repeatsWord?: string;
   groups: { key: string; name: string; ids: string[] }[];
   repeats: { name: string; ids: string[] }[];
 }

@@ -1,6 +1,6 @@
 """看護師の必修の直前まとめ(2026-12-09)の確認。python scripts/e2e_cram_1209.py [URL]
 開発サーバー(npx vite --port 5299)を出しておく。headless Edge。共有 Chrome は使わない。390x844・375x667 で:
- 1 看護師のホームに「必修の直前まとめ」の1枚(管理栄養士には出ない)
+ 1 看護師のホームに「必修の直前まとめ」の1枚(理学療法士には出ない)
  2 開くと13分野が出題数の多い順・回ごとの数・くり返しの組16
  3 無料の人: 分野の「解く」は第115回の問題だけ・完全版の帯(入り口 cram)
  4 10問解いたあと、自分が落としやすい順に切り替えられる
@@ -56,8 +56,8 @@ with sync_playwright() as p:
         pg.on("console", lambda m: m.type == "error" and "favicon.ico" not in str(m.location) and errors.append(m.text))
         pg.on("pageerror", lambda e: errors.append(str(e)))
 
-        fresh(pg, "kanri")
-        check(pg.locator("[data-home='cram']").count() == 0, f"{tag}: 管理栄養士に直前まとめ")
+        fresh(pg, "pt")  # 2026-12-10 から管理栄養士にもあるので、無い試験は理学療法士で見る
+        check(pg.locator("[data-home='cram']").count() == 0, f"{tag}: 理学療法士に直前まとめ")
 
         fresh(pg, "nurse")
         card = pg.locator("[data-home='cram']")
